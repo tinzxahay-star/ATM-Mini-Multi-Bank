@@ -1,0 +1,16 @@
+# Database runtime — dibuat & di-seed otomatis oleh init_db() di web.py
+*.db
+*-wal
+*-shm
+
+# Python
+__pycache__/
+.venv/
+venv/
+*.pyc
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
