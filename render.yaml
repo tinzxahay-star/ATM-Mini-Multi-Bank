@@ -1,0 +1,14 @@
+# Render Blueprint — https://render.com/docs/blueprint-spec
+# Satu worker: SQLite lokal (bank.db) tidak aman untuk banyak worker/proses.
+services:
+  - type: web
+    name: atm-mini-multi-bank
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn web:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: ATM_SECRET_KEY
+        generateValue: true

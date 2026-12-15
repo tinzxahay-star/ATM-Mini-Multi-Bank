@@ -446,6 +446,16 @@ gunicorn -w 1 -b 0.0.0.0:5000 web:app
 
 Satu worker disarankan karena database SQLite lokal dan sesi cookie satu proses cukup untuk skala simulasi/LAN.
 
+### Deploy ke Render (gratis)
+
+GitHub hanya menyimpan kode — backend Flask tidak bisa di-host di GitHub Pages. Untuk menayangkan web ini secara publik:
+
+1. Buat akun di [render.com](https://render.com), lalu **New + → Web Service** dan hubungkan repo ini (atau pakai **Blueprint** agar `render.yaml` terbaca otomatis).
+2. Build command: `pip install -r requirements.txt` — Start command: `gunicorn web:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120` (sudah ada di `render.yaml` dan `Procfile`).
+3. Set env `ATM_SECRET_KEY` dengan nilai acak panjang. Port dibaca dari `$PORT` secara otomatis.
+
+Catatan plan gratis: layanan *sleep* setelah ±15 menit idle (akses pertama setelah bangun memakan waktu ±1 menit), dan filesystem bersifat ephemeral — `bank.db` di-seed ulang ke kartu demo setiap redeploy/restart. Platform berbasis `Procfile` (Railway, Fly.io) juga bisa memakai konfigurasi yang sama.
+
 [Kembali ke Daftar Isi](#daftar-isi)
 
 ---

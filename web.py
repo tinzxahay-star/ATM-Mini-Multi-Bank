@@ -1303,6 +1303,11 @@ def get_lan_ip() -> str:
 
 
 if __name__ == "__main__":
-    lan_ip = get_lan_ip()
-    print(f"ATM Mini Multi-User Server berjalan di: http://127.0.0.1:5000 dan http://{lan_ip}:5000")
-    app.run(debug=True, host="0.0.0.0", port=5000)
+    # PORT comes from the host platform when deployed (Render/Railway/Fly);
+    # locally it defaults to 5000. Debug stays off unless FLASK_DEBUG=1.
+    port = int(os.environ.get("PORT", "5000"))
+    debug = os.environ.get("FLASK_DEBUG", "").strip().lower() in {"1", "true", "yes"}
+    if port == 5000:
+        lan_ip = get_lan_ip()
+        print(f"ATM Mini Multi-User Server berjalan di: http://127.0.0.1:{port} dan http://{lan_ip}:{port}")
+    app.run(debug=debug, host="0.0.0.0", port=port)
