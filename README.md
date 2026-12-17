@@ -11,6 +11,7 @@
 | Kebutuhan | Bagian |
 | --- | --- |
 | Pasang aplikasi lalu jalankan | [Panduan Instalasi](#panduan-instalasi) |
+| Buka dari HP / jaringan lain (bukan Wi-Fi sama) | [Akses dari Jaringan Lain](#akses-dari-jaringan-lain-cloudflare-tunnel) |
 | Coba login tanpa daftar | [Kartu Demo & Kredensial](#kartu-demo--kredensial) |
 | Pahami semua menu ATM | [Fitur yang Sudah Berjalan](#fitur-yang-sudah-berjalan) |
 | Lihat semua endpoint API | [Referensi API](#referensi-api) |
@@ -32,10 +33,11 @@
 | 10 | [Struktur Direktori](#struktur-direktori) | Peta berkas proyek |
 | 11 | [Kartu Demo & Kredensial](#kartu-demo--kredensial) | 7 kartu *seed* dan PIN default |
 | 12 | [Panduan Instalasi](#panduan-instalasi) | Prasyarat, venv, jalankan, akses LAN |
-| 13 | [Preview](#preview) | Daftar tampilan yang dapat dibuka |
-| 14 | [Hasil Pengujian](#hasil-pengujian) | Smoke test 12/12 lulus |
-| 15 | [Roadmap](#roadmap) | Rencana perbaikan berikutnya |
-| 16 | [Lisensi](#lisensi) | Status lisensi proyek |
+| 13 | [Akses dari Jaringan Lain](#akses-dari-jaringan-lain-cloudflare-tunnel) | Cloudflare Tunnel, ganti nama link, Vercel vs Render |
+| 14 | [Preview](#preview) | Daftar tampilan yang dapat dibuka |
+| 15 | [Hasil Pengujian](#hasil-pengujian) | Smoke test 12/12 lulus |
+| 16 | [Roadmap](#roadmap) | Rencana perbaikan berikutnya |
+| 17 | [Lisensi](#lisensi) | Status lisensi proyek |
 
 [Kembali ke Daftar Isi](#daftar-isi)
 
@@ -66,6 +68,7 @@ Simulasi perbankan yang hanya berjalan untuk satu bank dan satu kartu terasa jau
 | Penyimpanan | SQLite `bank.db` (migriasi otomatis dari `atm_data.db` bila `bank.db` belum ada) | Berjalan |
 | Sesi | Cookie session Flask + *idle timeout* 5 menit | Berjalan |
 | Multi-perangkat | Server `0.0.0.0:5000`, dapat diakses lewat IP LAN | Berjalan |
+| Akses internet dari jaringan lain | Cloudflare Tunnel *quick tunnel* (`https://*.trycloudflare.com`) ke `127.0.0.1:5000` | Berjalan (sementara, host harus nyala) |
 | Test suite di repo | Belum ada berkas pengujian otomatis | Belum dimulai |
 
 ### Batasan yang Perlu Diketahui
@@ -76,7 +79,7 @@ Simulasi perbankan yang hanya berjalan untuk satu bank dan satu kartu terasa jau
 
 3. **Kunci sesi bawaan untuk pengembangan.** `app.secret_key` mengambil env `ATM_SECRET_KEY`, dengan *fallback* tetap bila env kosong. Wajib diganti sebelum dipakai di luar mesin sendiri.
 
-4. **Mode debug menyala saat dijalankan langsung** (`app.run(debug=True)`). Jangan paparkan mode ini ke publik; gunakan gunicorn untuk deployment.
+4. **Mode debug mati secara bawaan.** `web.py` hanya menyalakannya bila env `FLASK_DEBUG=1`. Jangan aktifkan debug saat dipaparkan ke publik; gunakan gunicorn untuk deployment.
 
 5. **Login kartu yang belum terdaftar berperilaku khusus.** Bila nomor kartu valid panjangnya dan belum ada di database, `POST /api/login` membuat akun baru otomatis dengan PIN default `123456` dan saldo awal Rp 1.000.000. Pendaftaran resmi tetap tersedia lewat `/api/register`.
 
@@ -350,6 +353,8 @@ Di frontend, `static/js/app.js` memusatkan konfigurasi bank pada `BANK_CONFIGS` 
 .
 ├── web.py                  # Backend Flask: API, logika transaksi, init_db, seed kartu demo
 ├── requirements.txt        # flask>=3.0.0, gunicorn
+├── render.yaml             # Blueprint deploy Render (1 worker, gunicorn)
+├── Procfile                # Start command untuk platform berbasis Procfile (Railway, Fly.io, dll.)
 ├── bank.db                 # Database utama (dibuat otomatis saat pertama kali jalan)
 ├── atm_data.db             # Database lama (legacy) — hanya sumber migrasi ke bank.db
 ├── templates/
@@ -455,6 +460,56 @@ GitHub hanya menyimpan kode — backend Flask tidak bisa di-host di GitHub Pages
 3. Set env `ATM_SECRET_KEY` dengan nilai acak panjang. Port dibaca dari `$PORT` secara otomatis.
 
 Catatan plan gratis: layanan *sleep* setelah ±15 menit idle (akses pertama setelah bangun memakan waktu ±1 menit), dan filesystem bersifat ephemeral — `bank.db` di-seed ulang ke kartu demo setiap redeploy/restart. Platform berbasis `Procfile` (Railway, Fly.io) juga bisa memakai konfigurasi yang sama.
+
+[Kembali ke Daftar Isi](#daftar-isi)
+
+---
+
+## Akses dari Jaringan Lain (Cloudflare Tunnel)
+
+Alamat `http://127.0.0.1:5000` hanya bisa dibuka di laptop yang menjalankan server, dan `http://<IP-LAN>:5000` hanya bisa dibuka dari jaringan/Wi-Fi yang **sama** (IP LAN bersifat privat). Dari jaringan lain — misalnya data seluler atau Wi-Fi di tempat lain — kedua alamat itu tidak akan tembus. Perbedaannya diringkas di tabel ini:
+
+| Cara | Link | Host harus nyala? | Nama link |
+| --- | --- | --- | --- |
+| Lokal | `http://127.0.0.1:5000` | Ya | — |
+| Wi-Fi yang sama | `http://<IP-LAN>:5000` | Ya | — |
+| Cloudflare Tunnel *quick tunnel* | `https://<acak>.trycloudflare.com` | Ya | Acak, **tidak bisa dipilih** |
+| Deploy Render | `https://<nama>.onrender.com` | Tidak | Bisa dipilih saat deploy |
+
+### Cara menjalankan Cloudflare Tunnel (Windows)
+
+```powershell
+# 1. Install cloudflared (sekali saja)
+winget install --id Cloudflare.cloudflared -e --accept-package-agreements --accept-source-agreements
+
+# Jika perintah `cloudflared` belum dikenali, tutup lalu buka lagi PowerShell.
+# Lokasi bawaannya: "C:\Program Files (x86)\cloudflared\cloudflared.exe"
+
+# 2. Pastikan Flask sudah jalan (di terminal lain)
+py web.py
+
+# 3. Jalankan tunnel — salin URL https://*.trycloudflare.com yang muncul di log
+cloudflared tunnel --url http://127.0.0.1:5000 --no-autoupdate
+```
+
+Link publik yang sedang berjalan saat dokumentasi ini ditulis (17 Des 2026):
+
+> https://cnet-showtimes-pgp-startup.trycloudflare.com
+
+Link itu hanya berlaku selama proses tunnel di atas hidup — **akan berubah setiap tunnel di-restart**.
+
+### Batasan *quick tunnel* (tanpa akun Cloudflare)
+
+- **Nama link tidak bisa diganti.** Subdomain `*.trycloudflare.com` dibuat acak oleh Cloudflare.
+- **Laptop/host harus tetap nyala** (tidak *sleep*) dan server Flask + tunnel jangan ditutup, karena web-nya berjalan dari mesin itu.
+- Tunnel jenis ini **tidak punya jaminan uptime** dan tunduk pada Cloudflare Online Services Terms of Use; jangan dipakai untuk produksi serius.
+- Karena ini simulasi dengan PIN *plaintext* (lihat [Batasan](#batasan-yang-perlu-diketahui)), jangan paparkan link ini ke publik luas dalam waktu lama.
+
+### Kalau mau nama link yang tetap & rapi
+
+- **Deploy ke Render** — link tetap, misalnya `https://atm-mini-multi-bank.onrender.com`, dan bisa dibuka walau laptop mati. Konfigurasinya sudah siap di `render.yaml` dan `Procfile` (lihat [Deploy ke Render](#deploy-ke-render-gratis)).
+- **Named Tunnel + domain sendiri** — bila punya domain yang dikelola Cloudflare, tunnel bisa dipasang di subdomain sendiri, misalnya `https://atm.domainkamu.com`. Perlu akun Cloudflare dan login (`cloudflared tunnel login`).
+- **Vercel tidak direkomendasikan untuk app ini.** Vercel memang bisa menjalankan Flask sebagai *serverless function*, tetapi filesystem-nya tidak bisa menyimpan data secara permanen, sehingga SQLite `bank.db` (saldo, mutasi, notifikasi) akan hilang/reset. Memakai Vercel berarti harus rombak kode mengganti SQLite dengan database cloud (mis. Turso/Neon) dan menambah *entrypoint* Vercel — untuk itu Render jauh lebih sederhana.
 
 [Kembali ke Daftar Isi](#daftar-isi)
 
